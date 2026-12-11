@@ -1961,7 +1961,7 @@
   /* Links to what the chat created: data-go="contents|aihub|pages|project|task:<id>|toast:<text>" */
   function goA(where, text){ return '<a href="#" data-go="' + esc(where) + '">' + text + '</a>'; }
   function opens(text){ return 'toast:' + text; }
-  function madeList(rows){ return '<ul class="list list--flush">' + rows.map(function(r){ return '<li class="list__row"><span class="list__sticker">' + icon(r[0], 'muted') + '</span><div class="list__content"><span class="list-text list-text--strong">' + goA(r[3], esc(r[1])) + '</span>' + (r[2] ? '<span class="list__subtitle">' + r[2] + '</span>' : '') + '</div></li>'; }).join('') + '</ul>'; }
+  function madeList(rows){ return '<ul class="list list--flush">' + rows.map(function(r){ return '<li class="list__row">' + (r[0] ? '<span class="list__sticker">' + icon(r[0], 'muted') + '</span>' : '') + '<div class="list__content"><span class="list-text list-text--strong">' + goA(r[3], esc(r[1])) + '</span>' + (r[2] ? '<span class="list__subtitle">' + r[2] + '</span>' : '') + '</div></li>'; }).join('') + '</ul>'; }
   document.addEventListener('click', function(e){
     var g = e.target.closest('[data-go]'); if (!g) return; e.preventDefault();
     var v = g.getAttribute('data-go'), k = v.split(':')[0], a = v.slice(k.length + 1);
@@ -3972,7 +3972,7 @@
     c.view = 'project'; c.tab = 'tasks'; renderCmp();
     var docName = c.updSrc === 'upload' ? (c.updFile || IDEA_UPDATE)[0] : 'What you wrote';
     bot('Done: I updated ' + done.length + (done.length === 1 ? ' task' : ' tasks') + ' of ' + goA('project:tasks', esc(c.name)) + '. ' + esc(docName) + ' is now attached to the project with its other ' + goA('project:assets', 'assets') + ', so the next steps use it as context.',
-      madeList(done.map(function(u){ var t = cmpFind(u.id === 'u2' ? 's35' : u.task, c.proj); return [u.label === 'Add' ? 'plus' : 'pencil', t.t, esc(u.done), 'task:' + t.id]; })));
+      madeList(done.map(function(u){ var t = cmpFind(u.id === 'u2' ? 's35' : u.task, c.proj); return [cmpParent(t.id, c.proj) ? 'indent-more' : 'check-square', t.t, esc(u.done), 'task:' + t.id]; })));
     setQuick(AGENT_SCOPE === 'briefing' ? [] : [{ label:GOALS.content.q, fn:function(){ cmpComplete(null); } }]);
   }
   document.addEventListener('click', function(e){
