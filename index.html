@@ -3769,8 +3769,9 @@
       }).join('') + '</tbody></table>';
   }
   function ideaProposal(){
-    return '<div class="card"><div class="cmp-side__body stack stack--sm"><span class="list-text list-text--strong">' + esc(cmpS().name) + '</span><span>' + esc(PROJ_DESC) + '</span>' +
-      '<span class="list-text--strong">Goals</span><ul class="m-0">' + PROJ_GOALS.map(function(g){ return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div></div>';
+    /* The project card is a boxed accordion, collapsed by default: the header is the project name. */
+    return folded(esc(cmpS().name), '<div class="cmp-side__body stack stack--sm"><span>' + esc(PROJ_DESC) + '</span>' +
+      '<span class="list-text--strong">Goals</span><ul class="m-0">' + PROJ_GOALS.map(function(g){ return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div>');
   }
   function ideaReviewActions(){
     return btns([{ label:'Create the Project', fn:function(){ Chat.wait = null; chatHint(); setQuick([]); user('The tasks look good. Create the project.');
