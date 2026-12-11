@@ -1714,6 +1714,7 @@
     <ul class="dropdown dropdown--up" role="listbox" aria-label="Flow Steps" id="flow-menu">
       <li class="dropdown__group-title">Generate Project from Briefing</li>
       <li><button class="dropdown__item" type="button" role="option" data-step="g7"><span class="dropdown__item-text">From the Briefing to the Project<span class="dropdown__item-description">Upload the campaign documents, review the proposal and create the project</span></span></button></li>
+      <li><button class="dropdown__item" type="button" role="option" data-step="g15"><span class="dropdown__item-text">A Campaign Idea Without a Due Date<span class="dropdown__item-description">The description has no due date: AI asks for it before planning</span></span></button></li>
       <li><button class="dropdown__item" type="button" role="option" data-step="g14"><span class="dropdown__item-text">Update a Project with New Material<span class="dropdown__item-description">New meeting notes: AI suggests updates to the current tasks</span></span></button></li>
     </ul>
   </div>
@@ -1871,7 +1872,7 @@
   };
   function P(){ return PERSONAS[S.persona] || PERSONAS.ana; }
   function applyPersona(){ $$('[data-persona-avatar]').forEach(function(a){ a.textContent = P().ini; a.setAttribute('aria-label', P().name); }); }
-  var GUIDED = { g7:'From the Briefing to the Project', g14:'Update a Project with New Material' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository' };
+  var GUIDED = { g7:'From the Briefing to the Project', g15:'A Campaign Idea Without a Due Date', g14:'Update a Project with New Material' }, GUIDED_ALL = { g1:'From Liferay CMS', g2:'From AI Hub', g3:'From the Site Generator', g4:'Site Generator After the Import', g5:'Bruno · Page Mocks', g6:'Carla · Campaign Brief', g7:'Paula · Campaign Idea in CMP', g15:'Paula · Campaign Idea Without a Due Date', g14:'Paula · Update a Project with New Material', g8:'Paula · Complete the Tasks', g11:'Paula · Complete the Tasks (Google Account Linked)', g9:'Paula · Complete the Tasks (No Drive)', g10:'Paula · Bring Content into Liferay', g12:'Paula · Bring Content (Drive Connected)', g13:'Paula · Bring Content from an External Repository' };
   function setFlow(step){
     if (typeof step === 'number' && Chat.guided) return;
     $('#flow-text').textContent = typeof step === 'string' ? 'Guided · ' + GUIDED[step] : 'Flow Step ' + step + ' of 8';
@@ -2581,6 +2582,7 @@
     if (!t && !files.length) return; $('#chat-input').value = '';
     if (files.length) { Chat.att = []; renderAtt(); sendFiles(files, t); return; }
     if (Chat.wait === 'idea' && Chat.ctx === 'cmp' && !cmpS().file) { ideaFromText(t); return; }
+    if (Chat.wait === 'due' && Chat.ctx === 'cmp' && !cmpS().created) { if (hasDate(t)) ideaDueSet(t); else { user(t); think(700, function(){ stepIdeaDue(true); }); } return; }
     if (Chat.wait === 'review' && Chat.ctx === 'cmp' && !cmpS().created) { ideaReviewText(t); return; }
     if (Chat.ctx === 'make' && /mock|design|figma|claude|maquet/i.test(t)) { startGoal('mock', t); return; }
     if (Chat.ctx === 'make' && /brief|campa/i.test(t)) { startGoal('brief', t); return; }
@@ -3457,6 +3459,13 @@
   var IDEA = [['Goal','15,000 new Sol Viagens cards in July','Campaign idea'], ['Audience','Young travelers, 25 to 35','Campaign idea'], ['Channels','Landing page in 3 languages, 3 emails, Instagram, LinkedIn and paid media','Campaign idea, kickoff notes'], ['Partner','Double miles with a partner airline','Kickoff notes'], ['Launch','Jul 1, 2027','Campaign idea'], ['Budget','R$ 350 mil','Kickoff notes']];
   var IDEA_SOURCES = [['Ideia de Campanha — Férias de Julho.pdf','document-pdf','Campaign idea · 4 pages'], ['Reunião de Kickoff — Notas.docx','document-text','Meeting notes · Apr 2, 2027']];
   var IDEA_TEXT_SOURCE = ['Campaign Description','comments','Written in the AI Assistant'];
+  /* Required to create the project: its title (AI takes it from the material) and its due date (AI schedules
+     every task backwards from it). When the material doesn't give a required field, AI asks for it before planning.
+     Optional fields (manager, sponsor, tags) are never asked. */
+  var IDEA_NO_DUE = 'We want to launch the Sol Viagens card for the July holidays: double miles with a partner airline, for young travelers aged 25 to 35. Goal: 15,000 new cards. We need a landing page in 3 languages, 3 emails, Instagram and LinkedIn posts, and paid media. Budget: R$ 350 mil.';
+  var MONTHS = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|ene|abr|ago|dic)[a-z]*\\.?';
+  var DATE_RX = new RegExp('\\b(\\d{1,2}(st|nd|rd|th)?\\s+(de\\s+|of\\s+)?' + MONTHS + '|' + MONTHS + '\\s+\\d{1,2}\\b|\\d{1,2}[\\/.-]\\d{1,2}([\\/.-]\\d{2,4})?\\b|20\\d\\d-\\d\\d-\\d\\d)', 'i');
+  function hasDate(t){ return DATE_RX.test(t || ''); }
   var IDEA_UPDATE = ['Reunião de Alinhamento — 12 de Maio.docx','document-text','Meeting notes · May 12, 2027'];
   var PROJ_DESC = 'Sol Viagens card campaign for the July holidays: 15,000 new cards among young travelers (25 to 35), with double miles from a partner airline. Landing page in 3 languages, 3 emails, Instagram, LinkedIn and paid media. Budget: R$ 350 mil.';
   var PROJ_GOALS = ['15,000 new Sol Viagens cards in July 2027', 'Young travelers aged 25 to 35 as the main audience', 'Live on Jul 1, 2027, within a budget of R$ 350 mil'];
@@ -3727,12 +3736,25 @@
   function ideaFromText(t){
     Chat.wait = null; setQuick([]);
     var c = cmpS(); c.file = true; c.fileSrc = 'text'; IDEA_FILE = 'your description'; c.sources = [IDEA_TEXT_SOURCE];
-    user(t); think(1500, stepIdeaPlan);
+    user(t); c.due = null; think(1500, hasDate(t) ? stepIdeaPlan : function(){ stepIdeaDue(); });
+  }
+  function dueLabel(t){ var d = (t || '').match(DATE_RX); return d ? (t.length <= 24 ? t.replace(/\.$/, '') : d[0]) : ''; }
+  function stepIdeaDue(again){
+    Chat.wait = 'due'; chatHint('Type the due date, e.g. Jul 1, 2027...');
+    bot(again ? 'I couldn’t find a date in that. What is the project’s due date?' :
+      'Got it. Before I plan the project, I need one required detail that your description doesn’t give: <strong>the due date</strong>. I schedule every task backwards from it. You mention the July holidays: should the campaign be live on Jul 1, 2027? Choose it or type another date.',
+      btns([{ label:'Jul 1, 2027', fn:function(){ ideaDueSet('Jul 1, 2027'); } }]));
+  }
+  function ideaDueSet(t){
+    Chat.wait = null; chatHint();
+    $$('#chat-body button').forEach(function(b){ if (b.textContent.trim() === 'Jul 1, 2027') b.disabled = true; });
+    var d = dueLabel(t); cmpS().due = d; user(t.replace(/\.$/, '') + '.');
+    think(900, function(){ bot('Thanks. The project is due on ' + esc(d) + '. I add it to the project and plan the tasks to be ready by then.'); think(900, stepIdeaPlan); });
   }
   function stepIdeaPlan(){
     chatHint();
     var txt = cmpS().fileSrc === 'text';
-    var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ return '<tr><td class="list-text--strong nowrap">' + r[0] + '</td><td>' + r[1] + (txt ? '' : '<span class="list__subtitle">' + (cmpS().sources && cmpS().sources.length === 2 && cmpS().sources[1][0] === IDEA_SOURCES[1][0] ? 'From the ' + r[2].replace('Campaign idea', 'campaign idea') : 'From ' + esc(cmpS().sources[0][0])) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
+    var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ var due = r[0] === 'Launch' && cmpS().due; return '<tr><td class="list-text--strong nowrap">' + (due ? 'Due Date' : r[0]) + '</td><td>' + (due ? esc(cmpS().due) + '<span class="list__subtitle">From your answer</span>' : r[1]) + (txt || due ? '' : '<span class="list__subtitle">' + (cmpS().sources && cmpS().sources.length === 2 && cmpS().sources[1][0] === IDEA_SOURCES[1][0] ? 'From the ' + r[2].replace('Campaign idea', 'campaign idea') : 'From ' + esc(cmpS().sources[0][0])) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
     var src = cmpS().sources || [], sample = src.length === 2 && src[1][0] === IDEA_SOURCES[1][0];
     bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', folded('Show What I Understood', list));
     think(900, function(){
@@ -3766,7 +3788,7 @@
   function stepIdeaReview(){
     var c = cmpS(), n = cmpCount(c.draft, true);
     Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
-    var m = bot('This is the project I would create, with its description and goals, and ' + n.tasks + ' tasks with ' + n.subs + ' subtasks. Each task has a description, a brief and the deliverable it produces. They run from Apr 5 to Jul 15, 2027, so everything is ready for the launch on Jul 1. I also added 2 Legal reviews, because rates and insurance terms always need one. Nothing is created yet: select a task to see its brief, remove one, ask me to add or change anything, or create the project.',
+    var m = bot('This is the project I would create, with its description and goals, and ' + n.tasks + ' tasks with ' + n.subs + ' subtasks. Each task has a description, a brief and the deliverable it produces. They run from Apr 5 to Jul 15, 2027, so everything is ready for the launch on ' + ((cmpS().due || 'Jul 1').replace(', 2027', '')) + '. I also added 2 Legal reviews, because rates and insurance terms always need one. Nothing is created yet: select a task to see its brief, remove one, ask me to add or change anything, or create the project.',
       ideaProposal() + ideaTable(c.draft) + ideaReviewActions());
     m.classList.add('ideareview');
     ideaQuick();
@@ -4405,7 +4427,8 @@
         showView('make'); chatOpen('make', 'make');
       }
       if (step === 'g5') { S.persona = 'bruno'; S.brand = { docs:2, rules:13 }; applyPersona(); showView('make'); renderMake(); chatOpen('make', 'mock'); }
-      if (step === 'g7') { S.persona = 'paula'; S.connected = true; S.brand = { docs:2, rules:13 }; applyPersona(); showView('cmp'); chatOpen('cmp', 'idea'); }
+      if (step === 'g7' || step === 'g15') { S.persona = 'paula'; S.connected = true; S.brand = { docs:2, rules:13 }; applyPersona(); showView('cmp'); chatOpen('cmp', 'idea');
+        if (step === 'g15') setTimeout(function(){ var f = $('#chat-input'); if (f) { f.value = IDEA_NO_DUE; f.focus(); } }, 60); }
       if (step === 'g8' || step === 'g9' || step === 'g10' || step === 'g11' || step === 'g12' || step === 'g13' || step === 'g14') {
         S.persona = 'paula'; S.connected = step === 'g8' || step === 'g11' || step === 'g12'; S.gLinked = step === 'g11'; S.noDrive = step === 'g9'; S.brand = { docs:2, rules:13 }; applyPersona();
         var c8 = cmpS(); c8.file = true; c8.planned = true; ['t5','s51','s52'].forEach(function(id){ cmpFind(id).sug = 'Lucas Martins'; });
