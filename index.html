@@ -2611,7 +2611,7 @@
     Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
     var m = did.length
       ? bot('I read ' + name + ' and changed the proposal: I ' + did.join('; I ') + '. It also asks for the landing page in Spanish, which Landing Page already includes. ' + (files.length > 1 ? 'They are' : 'It is') + ' now one of the source documents. Nothing is created yet:', ideaProposal() + ideaTable(d) + ideaReviewActions())
-      : bot('I read ' + name + '. The proposal already covers it, so nothing changes. ' + (files.length > 1 ? 'They are' : 'It is') + ' now one of the source documents.', ideaReviewActions());
+      : (ideaLock(true), bot('I read ' + name + '. The proposal already covers it, so nothing changes. ' + (files.length > 1 ? 'They are' : 'It is') + ' now one of the source documents.', ideaReviewActions()));
     m.classList.add('ideareview'); ideaQuick();
   }
   $('#chat-send').addEventListener('click', send);
@@ -3744,7 +3744,12 @@
       var m = working('Generating the project...'), sid = Chat.sid;
       setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return; cmpCreate(); stepIdeaCreated(); }, 3200); } }]);
   }
-  function ideaLock(){ $$('#chat-body .ideareview button:not([data-fold])').forEach(function(b){ b.disabled = true; }); }
+  /* Answered steps of the review are disabled. With keep, the latest proposal table stays usable (its Remove buttons),
+     for answers that don't show the table again, such as explaining a task. */
+  function ideaLock(keep){
+    var ts = Array.prototype.filter.call($$('#chat-body .ideareview table'), function(t){ return t.querySelector('[data-idea-remove]'); }), last = keep ? ts[ts.length - 1] : null;
+    $$('#chat-body .ideareview button:not([data-fold])').forEach(function(b){ b.disabled = !(last && last.contains(b)); });
+  }
   function stepIdeaReview(){
     var c = cmpS(), n = cmpCount(c.draft, true);
     Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
@@ -3776,7 +3781,7 @@
     c.asked = c.asked || {}; c.asked[id] = true;
     setQuick([]); user(said || 'What does ' + t.t + ' involve?');
     think(1100, function(){
-      ideaLock();
+      ideaLock(true);
       var rows = t.kids.map(function(k){
         return '<tr><td>' + esc(k.t) + (k.ai ? '<span class="list__subtitle">' + esc(k.why) + '</span>' : '') + '</td><td class="nowrap">' + k.due.replace(', 2027', '') + '</td><td>' + (k.needs.length ? k.needs.map(function(n){ return label(n, 'secondary'); }).join('') : '<span class="muted">—</span>') + '</td></tr>'; }).join('');
       var m = bot('<strong>' + esc(t.t) + '</strong>, due ' + t.due.replace(', 2027', '') + '. Deliverable: ' + esc(TASK_DLV[id] || '—') + '. ' + esc(TASK_DESC[id] || '') + ' ' + esc(IDEA_WHY[id] || ''),
