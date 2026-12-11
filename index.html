@@ -3740,14 +3740,12 @@
   }
   function dueLabel(t){ var d = (t || '').match(DATE_RX); return d ? (t.length <= 24 ? t.replace(/\.$/, '') : d[0]) : ''; }
   function stepIdeaDue(again){
-    Chat.wait = 'due'; chatHint('Type the due date, e.g. Jul 1, 2027...');
+    Chat.wait = 'due'; chatHint('Type the due date...');
     bot(again ? 'I couldn’t find a date in that. What is the project’s due date?' :
-      'Got it. Before I plan the project, I need one required detail that your description doesn’t give: <strong>the due date</strong>. I schedule every task backwards from it. You mention the July holidays: should the campaign be live on Jul 1, 2027? Choose it or type another date.',
-      btns([{ label:'Jul 1, 2027', fn:function(){ ideaDueSet('Jul 1, 2027'); } }]));
+      'Got it. Before I plan the project, I need one required detail that your description doesn’t give: <strong>the due date</strong>. I schedule every task backwards from it. What is the project’s due date?');
   }
   function ideaDueSet(t){
     Chat.wait = null; chatHint();
-    $$('#chat-body button').forEach(function(b){ if (b.textContent.trim() === 'Jul 1, 2027') b.disabled = true; });
     var d = dueLabel(t); cmpS().due = d; user(t.replace(/\.$/, '') + '.');
     think(900, function(){ bot('Thanks. The project is due on ' + esc(d) + '. I add it to the project and plan the tasks to be ready by then.'); think(900, stepIdeaPlan); });
   }
