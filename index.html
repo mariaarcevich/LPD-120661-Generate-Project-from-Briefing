@@ -3951,7 +3951,7 @@
   }
   function updateReview(){
     var c = cmpS();
-    var rows = PROJ_UPDATES.map(function(u){ return { id:u.id, on:true, t:label(u.label, u.label === 'Add' ? 'success' : 'info') + ' ' + esc(u.t), sub:esc(u.sub) }; });
+    var rows = PROJ_UPDATES.map(function(u){ return { id:u.id, on:true, t:esc(u.t), sub:esc(u.sub) }; });
     var who = c.updSrc !== 'upload' ? 'What you wrote changes' : c.updFile && c.updFile[0] !== IDEA_UPDATE[0] ? esc(c.updFile[0]) + ' changes' : 'The meeting notes change';
     bot(who + ' 3 things in the project. I suggest these updates to the current tasks; nothing changes until you apply them:',
       checks('upd', rows) +
