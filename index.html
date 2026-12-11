@@ -615,20 +615,6 @@
               <ul class="m-0" id="cmp-d-goals"></ul>
             </section>
             <section class="stack stack--sm">
-              <div class="row row--between">
-                <h2 class="cmp-h" id="cmp-d-docs-title">Assets (0)</h2>
-                <div class="menu-anchor" data-menu>
-                  <button class="btn btn--secondary btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>Select Assets<svg class="lexicon-icon lexicon-icon-sm"><use href="#caret-bottom"></use></svg></button>
-                  <ul class="dropdown dropdown--end" role="menu" style="min-width: 180px;">
-                    <li><button class="dropdown__item" type="button" role="menuitem" data-cmp-add-docs><svg class="lexicon-icon dropdown__item-icon"><use href="#upload"></use></svg>Upload</button></li>
-                    <li><button class="dropdown__item" type="button" role="menuitem" data-go="toast:Opens the CMS asset selector."><svg class="lexicon-icon dropdown__item-icon"><use href="#documents-and-media"></use></svg>CMS Assets</button></li>
-                  </ul>
-                </div>
-              </div>
-              <p class="m-0 muted">Files attached to the project. AI planned it from them and uses them as context in the next steps.</p>
-              <div id="cmp-d-docs"></div>
-            </section>
-            <section class="stack stack--sm">
               <div class="row row--between"><h2 class="cmp-h">Tasks Overview</h2><a href="#" data-cmp-tab="tasks">View All Tasks</a></div>
               <div class="progress" role="progressbar" aria-label="Tasks Completed" aria-valuemin="0" aria-valuemax="100" id="cmp-d-prog">
                 <div class="progress__bar"><div class="progress__fill" id="cmp-d-progfill" style="width: 0%"></div></div>
@@ -734,7 +720,20 @@
         </div>
 
         <!-- Assets -->
-        <div class="page__pad" id="cmp-tab-assets"></div>
+        <div class="page__pad stack stack--sm" id="cmp-tab-assets">
+          <div class="row row--between">
+            <h2 class="cmp-h" id="cmp-d-docs-title">Assets (0)</h2>
+            <div class="menu-anchor" data-menu>
+                  <button class="btn btn--secondary btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>Select Assets<svg class="lexicon-icon lexicon-icon-sm"><use href="#caret-bottom"></use></svg></button>
+                  <ul class="dropdown dropdown--end" role="menu" style="min-width: 180px;">
+                    <li><button class="dropdown__item" type="button" role="menuitem" data-cmp-add-docs><svg class="lexicon-icon dropdown__item-icon"><use href="#upload"></use></svg>Upload</button></li>
+                    <li><button class="dropdown__item" type="button" role="menuitem" data-go="toast:Opens the CMS asset selector."><svg class="lexicon-icon dropdown__item-icon"><use href="#documents-and-media"></use></svg>CMS Assets</button></li>
+                  </ul>
+                </div>
+          </div>
+          <p class="m-0 muted">Files attached to the project and to its tasks. AI planned the project from the project's files and uses them as context in the next steps.</p>
+          <div id="cmp-d-docs"></div>
+        </div>
       </section>
     </main>
   </div>
@@ -3604,17 +3603,16 @@
       $('#cmp-d-desc').textContent = PROJ_DESC;
       $('#cmp-d-goals').innerHTML = PROJ_GOALS.map(function(g){ return '<li>' + esc(g) + '</li>'; }).join('');
       var docs = c.docs || IDEA_SOURCES;
-      $('#cmp-d-docs-title').textContent = 'Assets (' + docs.length + ')';
       // Project assets: the same pattern as a task's Assets (files attached to the project itself)
       var docRow = function(d, onTask){ return '<tr><td><span class="cell-inline">' + icon(d[1], 'muted') + '<a href="#" class="table__title" data-go="' + esc(opens('Opens ' + d[0] + ' in a preview.')) + '">' + esc(d[0]) + '</a></span></td>' + (onTask ? '<td>Project</td>' : '') + '<td>' + person('Paula Rocha') + '</td><td>' + esc(d[2]) + '</td><td>' + label('Approved', 'success') + '</td>' + KEBAB + '</tr>'; };
-      $('#cmp-d-docs').innerHTML = '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 40%;">Title</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + docs.map(function(d){ return docRow(d); }).join('') + '</tbody></table>';
       // Assets tab: the project's own assets, then the assets of its tasks, with where each one is attached
       var arows = docs.map(function(d){ return docRow(d, true); }), drafted = c.drafted || {};
       c.proj.forEach(function(t){ [t].concat(t.kids || []).forEach(function(k){
         var x = CONTENT[k.id]; if (!(x && x.d && drafted[k.id])) return;
         x.d.forEach(function(r, ri){ arows.push('<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + k.id + '"' : 'data-cmp-edit="' + k.id + ':' + ri + '"') + '>' + esc(r[0]) + '</a></span></td><td><a href="#" data-cmp-task="' + k.id + '">' + esc(k.t) + '</a></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(k.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'); });
       }); });
-      $('#cmp-tab-assets').innerHTML = '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 34%;">Title</th><th>Attached To</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + arows.join('') + '</tbody></table>';
+      $('#cmp-d-docs-title').textContent = 'Assets (' + arows.length + ')';
+      $('#cmp-d-docs').innerHTML = '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 34%;">Title</th><th>Attached To</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + arows.join('') + '</tbody></table>';
       $('#cmp-d-ov').innerHTML = [['Total Tasks', null, 'task-status', total], ['In Progress', 'info', 'analytics', dn], ['Blocked', 'danger', 'block', 0], ['Overdue', 'warning', 'exclamation-full', 0]].map(function(o){
         return '<div class="card"><span class="cell-inline">' + (o[1] ? label(o[0], o[1]) : '<span class="list-text--strong">' + o[0] + '</span>') + icon(o[2], o[1] === 'danger' ? 'err' : o[1] === 'warning' ? 'warn' : '') + '</span><strong>' + o[3] + '</strong></div>';
       }).join('');
@@ -3911,7 +3909,7 @@
     var c = cmpS(), n = cmpCount(c.proj, true);
     ideaLock();
     var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project\'s assets' : 'The ' + nd + ' documents are attached to the project\'s assets';
-    var made = madeList([['archive', c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and the attached documents', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
+    var made = madeList([['archive', c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['documents-and-media', 'Assets', (c.fileSrc === 'text' ? 'Your description' : 'The ' + nd + ' documents') + ' the project was planned from', 'project:assets'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
     if (AGENT_SCOPE === 'briefing') {
       bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it. ' + docsTxt + ', so the next steps can use ' + (nd === 1 ? 'it' : 'them') + ' as context. When you have new material, such as meeting notes or an updated briefing, share it and I suggest updates to these tasks.', made);
       setQuick([{ label:GOALS.update.q, fn:function(){ startGoal('update'); } }]);
