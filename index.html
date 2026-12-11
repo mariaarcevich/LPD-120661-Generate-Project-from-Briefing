@@ -3816,12 +3816,9 @@
     setQuick([]); user(said || 'What does ' + t.t + ' involve?');
     think(1100, function(){
       ideaLock(true);
-      var rows = t.kids.map(function(k){
-        return '<tr><td>' + esc(k.t) + (k.ai ? '<span class="list__subtitle">' + esc(k.why) + '</span>' : '') + '</td><td class="nowrap">' + k.due.replace(', 2027', '') + '</td><td>' + (k.needs.length ? k.needs.map(function(n){ return label(n, 'secondary'); }).join('') : '<span class="muted">—</span>') + '</td></tr>'; }).join('');
       var m = bot('<strong>' + esc(t.t) + '</strong>, due ' + t.due.replace(', 2027', '') + '. Deliverable: ' + esc(TASK_DLV[id] || '—') + '. ' + esc(TASK_DESC[id] || '') + ' ' + esc(IDEA_WHY[id] || ''),
         '<p class="ai-chat__bubble"><strong>Brief.</strong> ' + esc(cmpBrief(id)) + '</p>' +
-        '<p class="ai-chat__bubble">It has ' + t.kids.length + ' subtasks:</p>' +
-        '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th>Subtask</th><th>Due Date</th><th>Deliverable</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<p class="ai-chat__bubble">It has ' + t.kids.length + ' subtasks. Remove any you don\'t want:</p>' + ideaSubTable(t) +
         '<p class="ai-chat__bubble">Ask about another task, change anything, or create the project.</p>' + ideaReviewActions());
       m.classList.add('ideareview');
       ideaQuick();
@@ -3831,6 +3828,32 @@
     var a = e.target.closest('[data-idea-ask]'); if (!a) return;
     e.preventDefault(); if (cmpS().created) return;
     var t = cmpFind(a.getAttribute('data-idea-ask'), cmpS().draft); if (t) ideaExplain(t.id, 'What does ' + t.t + ' involve?');
+  });
+  /* Subtasks of one task in the proposal, each with a Remove button (the person can drop the ones they don't want). */
+  function ideaSubTable(t){
+    var rows = t.kids.map(function(k){
+      return '<tr><td>' + esc(k.t) + (k.ai ? '<span class="list__subtitle">' + esc(k.why) + '</span>' : '') + '</td><td class="nowrap">' + k.due.replace(', 2027', '') + '</td><td>' + (k.needs.length ? k.needs.map(function(n){ return label(n, 'secondary'); }).join('') : '<span class="muted">—</span>') + '</td>' +
+        '<td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Remove ' + esc(k.t) + '" title="Remove" data-idea-remove-sub="' + k.id + '" data-idea-parent="' + t.id + '">' + icon('trash') + '</button></td></tr>'; }).join('');
+    return '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th>Subtask</th><th>Due Date</th><th>Deliverable</th><th class="table__cell--gutter"><span class="sr-only">Remove</span></th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  function ideaRemoveSub(pid, sid){
+    var c = cmpS(), t = cmpFind(pid, c.draft); if (!t || c.created) return;
+    var k = t.kids.filter(function(x){ return x.id === sid; })[0]; if (!k) return;
+    setQuick([]); user('Remove the subtask ' + k.t + '.');
+    think(900, function(){
+      t.kids = t.kids.filter(function(x){ return x.id !== sid; });
+      ideaLock();
+      var n = cmpCount(c.draft, true);
+      var m = bot('Removed the subtask ' + esc(k.t) + ' from ' + esc(t.t) + '. ' + (t.kids.length ? esc(t.t) + ' now has ' + t.kids.length + ' subtask' + (t.kids.length === 1 ? '' : 's') + ':' : esc(t.t) + ' has no subtasks left.'),
+        (t.kids.length ? ideaSubTable(t) : '') +
+        '<p class="ai-chat__bubble">The project now has ' + n.tasks + ' tasks and ' + n.subs + ' subtasks:</p>' + ideaTable(c.draft) + ideaReviewActions());
+      m.classList.add('ideareview'); ideaQuick();
+    });
+  }
+  document.addEventListener('click', function(e){
+    var r = e.target.closest('[data-idea-remove-sub]'); if (!r) return;
+    e.preventDefault(); if (cmpS().created) return;
+    ideaRemoveSub(r.getAttribute('data-idea-parent'), r.getAttribute('data-idea-remove-sub'));
   });
   document.addEventListener('click', function(e){
     var r = e.target.closest('[data-idea-remove]'); if (!r) return;
