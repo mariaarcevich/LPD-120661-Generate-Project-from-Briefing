@@ -7092,6 +7092,68 @@ body.ai-chat-expanded { padding-right: 480px; }
 .ai-chat__composer-bar { display: flex; align-items: center; justify-content: space-between; }
 .ai-chat__composer-bar .btn--primary.btn--icon { border-radius: var(--rounded-sm); }
 .ai-chat__chips { display: flex; flex-wrap: wrap; gap: var(--spacing-3); }
+/* Attachments (Figma _Dialog "Attachments" + _File): file cards in the composer before sending, then in the user's message */
+.ai-chat__attachments { display: flex; flex-wrap: wrap; gap: var(--spacing-3); }
+.ai-chat__attachments[hidden] { display: none; }
+.ai-chat__composer > .ai-chat__attachments { padding: var(--spacing-3) var(--spacing-2) 0; }
+.ai-chat__composer > .ai-chat__attachments:not([hidden]) + .ai-chat__composer-field { padding-top: var(--spacing-2); }
+.ai-chat__bubble--user .ai-chat__attachments + p { margin: var(--spacing-3) 0 0; }
+.ai-chat__file {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--spacing-3);
+  background: var(--color-white);
+  border: 1px solid var(--color-secondary-l3);
+  border-radius: var(--rounded-md);
+  white-space: normal;
+}
+.ai-chat__file-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-9);
+  height: var(--spacing-9);
+  border-radius: var(--rounded-sm);
+  background: var(--color-light-l1);
+  color: var(--color-dark);
+}
+.ai-chat__file-text { display: flex; flex-direction: column; min-width: 0; }
+.ai-chat__file-name {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.5;
+  color: var(--color-dark);
+}
+.ai-chat__file-type { font-size: var(--font-size-sm); line-height: 1.5; color: var(--color-dark); opacity: 0.7; }
+.ai-chat__file .btn { flex: none; }
+/* Drop zone over the whole panel while files are dragged onto it */
+.ai-chat__drop {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-7);
+  border: 2px dashed var(--color-primary-l1);
+  border-radius: inherit;
+  background: var(--color-primary-l3);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  pointer-events: none;
+}
+.ai-chat__drop[hidden] { display: none; }
 @media (max-width: 959px) {
   body.ai-chat-expanded { padding-right: 0; }
   .ai-chat.is-expanded { width: min(480px, 100%); }

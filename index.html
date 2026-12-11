@@ -1654,6 +1654,7 @@
 </div>
 
 <aside class="ai-chat is-expanded" id="ai-chat" role="dialog" aria-label="AI Assistant" hidden>
+  <div class="ai-chat__drop" id="chat-drop" hidden><svg class="lexicon-icon lexicon-icon-lg"><use href="#upload-multiple"></use></svg><span>Drop the Files to Attach Them</span></div>
   <header class="ai-chat__header">
     <h2 class="ai-chat__title" id="chat-title">AI Assistant</h2>
     <div class="ai-chat__actions">
@@ -1669,6 +1670,7 @@
     <div class="ai-chat__quick-actions" id="chat-quick"></div>
     <div class="ai-chat__prompt">
       <div class="ai-chat__composer">
+        <div class="ai-chat__attachments" id="chat-attachments" aria-label="Attached Files" hidden></div>
         <textarea class="ai-chat__composer-field" id="chat-input" rows="2" placeholder="Ask me anything..." aria-label="Message"></textarea>
         <div class="ai-chat__composer-bar">
           <div class="menu-anchor" data-menu>
@@ -2543,7 +2545,7 @@
     $('#chat-chips').innerHTML = c ? '<span class="label label--bold label--info">' + icon(c[0], 'lexicon-icon-sm') + ' ' + esc(c[1]) + '</span>' : '';
   }
   function chatOpen(ctx, goal){
-    Chat.sid = (Chat.sid || 0) + 1; Chat.ctx = ctx; Chat.goal = null; Chat.wait = null; chatHint(); Chat.skipBrand = false; Chat.h = {};
+    Chat.sid = (Chat.sid || 0) + 1; Chat.ctx = ctx; Chat.goal = null; Chat.wait = null; chatHint(); Chat.skipBrand = false; Chat.h = {}; Chat.att = []; renderAtt();
     var node = $('#ai-chat'), inline = ctx === 'make';
     if (inline) $('#view-make .app-row').appendChild(node); else document.body.insertBefore(node, $('#toast'));
     node.classList.toggle('ai-chat--inline', inline); node.classList.toggle('is-expanded', !inline);
@@ -2571,7 +2573,9 @@
     if (a) { e.preventDefault(); closeMenus(); chatClose(); var v = a.getAttribute('data-app'); showView(v); if (v === 'contents') renderContents(); if (v === 'make') chatOpen('make'); }
   });
   function send(){
-    var t = $('#chat-input').value.trim(); if (!t) return; $('#chat-input').value = '';
+    var t = $('#chat-input').value.trim(), files = Chat.att || [];
+    if (!t && !files.length) return; $('#chat-input').value = '';
+    if (files.length) { Chat.att = []; renderAtt(); sendFiles(files, t); return; }
     if (Chat.wait === 'idea' && Chat.ctx === 'cmp' && !cmpS().file) { ideaFromText(t); return; }
     if (Chat.wait === 'review' && Chat.ctx === 'cmp' && !cmpS().created) { ideaReviewText(t); return; }
     if (Chat.ctx === 'make' && /mock|design|figma|claude|maquet/i.test(t)) { startGoal('mock', t); return; }
@@ -2583,7 +2587,47 @@
     if (/drive|doc|google|import|marca|brand/i.test(t)) { startGoal(Chat.ctx === 'make' ? 'make' : /brand|marca/i.test(t) && Chat.ctx === 'aihub' ? 'brand' : 'import', t); return; }
     user(t); think(800, function(){ bot('In this prototype I can bring documents from Google Drive and set up the brand voice. Pick a suggestion below.'); });
   }
+  /* Files sent in the chat: in Projects they plan the project, change the proposal or update the project, depending on where it stands */
+  function sendFiles(files, t){
+    userFiles(files, t);
+    if (Chat.ctx !== 'cmp') { bringFrom('files', true); return; }
+    var c = cmpS(); setQuick([]);
+    if (!c.created && c.draft && Chat.goal === 'idea' && Chat.wait === 'review') { Chat.wait = null; ideaLock(); think(1200, function(){ ideaAddMaterial(files); }); return; }
+    if (!c.created) { Chat.goal = 'idea'; Chat.wait = null; c.draft = null; cmpSetFile(files[0][0], 'upload'); c.sources = files.slice(); think(1500, stepIdeaPlan); return; }
+    Chat.goal = 'update'; Chat.wait = null; chatHint();
+    if (c.updated) { think(800, function(){ bot('The project is already up to date with ' + esc(IDEA_UPDATE[0]) + '. In this prototype there is only one set of new notes.'); }); return; }
+    c.updFile = files[0]; updateRead(true, false, true);
+  }
+  /* New material while the proposal is still in review: the proposal changes, nothing is created yet */
+  function ideaAddMaterial(files){
+    var c = cmpS(), d = c.draft, did = [];
+    c.sources = (c.sources || []).concat(files.filter(function(f){ return !(c.sources || []).some(function(s){ return s[0] === f[0]; }); }));
+    var s62 = cmpFind('s62', d);
+    if (s62 && s62.due !== 'Jul 8, 2027') { s62.due = 'Jul 8, 2027'; var s63 = cmpFind('s63', d), t6 = cmpFind('t6', d); if (s63) s63.due = 'Jul 22, 2027'; if (t6) t6.due = 'Jul 22, 2027'; did.push('moved the go-live from Jul 1 to Jul 8, 2027, and the results report to Jul 22'); }
+    var t3 = cmpFind('t3', d);
+    if (t3 && !c.four && !cmpFind('s35', d)) { t3.kids.push(T('s35', 'Write a 4th email: last chance', '', 'Jul 6, 2027', ['Email'])); c.four = true; did.push('added a 4th email, a last chance, to Email Sequence'); }
+    if (cmpFind('t5', d) && !/120 mil/.test(c.briefs.t5 || '')) { c.briefs.t5 = TASK_BRIEF.t5 + ' Budget: R$ 120 mil for ads, mostly on Instagram.'; did.push('added the R$ 120 mil budget to the Paid Media brief'); }
+    var name = esc(files[0][0]) + (files.length > 1 ? ' and ' + (files.length - 1) + ' more' : '');
+    Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
+    var m = did.length
+      ? bot('I read ' + name + ' and changed the proposal: I ' + did.join('; I ') + '. It also asks for the landing page in Spanish, which Landing Page already includes. ' + (files.length > 1 ? 'They are' : 'It is') + ' now one of the source documents. Nothing is created yet:', ideaProposal() + ideaTable(d) + ideaReviewActions())
+      : bot('I read ' + name + '. The proposal already covers it, so nothing changes. ' + (files.length > 1 ? 'They are' : 'It is') + ' now one of the source documents.', ideaReviewActions());
+    m.classList.add('ideareview'); ideaQuick();
+  }
   $('#chat-send').addEventListener('click', send);
+  /* Drag files onto the chat to attach them */
+  (function(){
+    var chat = $('#ai-chat'), drop = $('#chat-drop'), depth = 0;
+    function hasFiles(e){ return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') > -1; }
+    chat.addEventListener('dragenter', function(e){ if (!hasFiles(e)) return; e.preventDefault(); depth++; drop.hidden = false; });
+    chat.addEventListener('dragover', function(e){ if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    chat.addEventListener('dragleave', function(e){ if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.hidden = true; });
+    chat.addEventListener('drop', function(e){
+      if (!hasFiles(e)) return; e.preventDefault(); depth = 0; drop.hidden = true;
+      var list = Array.prototype.map.call(e.dataTransfer.files, realFile); if (!list.length) return;
+      if (Chat.ctx === 'cmp') attach(list); else bringFrom('files');
+    });
+  })();
   $('#chat-input').addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
 
   function startGoal(k, said){
@@ -2694,6 +2738,36 @@
     m.innerHTML = '<div class="ai-chat__bubble ai-chat__bubble--user">' + html + '</div><span class="ai-chat__avatar" aria-hidden="true">' + icon('user') + '</span>';
     $('#chat-body').appendChild(m); scrollChat();
   }
+  /* Attached files (Figma _Dialog Attachments): they wait in the composer and go with the next message, at any step.
+     A file is [name, icon, type line]. */
+  function fileCard(f, i){
+    return '<div class="ai-chat__file"><span class="ai-chat__file-icon" aria-hidden="true">' + icon(f[1]) + '</span><span class="ai-chat__file-text"><span class="ai-chat__file-name" title="' + esc(f[0]) + '">' + esc(f[0]) + '</span><span class="ai-chat__file-type">' + esc(f[2] || '') + '</span></span>' +
+      (i == null ? '' : '<button class="btn btn--borderless btn--xs btn--icon" type="button" aria-label="Remove ' + esc(f[0]) + '" title="Remove" data-att-remove="' + i + '">' + icon('times', 'lexicon-icon-sm') + '</button>') + '</div>';
+  }
+  function userFiles(list, text){ userHtml('<div class="ai-chat__attachments">' + list.map(function(f){ return fileCard(f); }).join('') + '</div>' + (text ? '<p class="m-0">' + esc(text) + '</p>' : '')); }
+  function renderAtt(){
+    var box = $('#chat-attachments'); if (!box) return;
+    var list = Chat.att || []; box.hidden = !list.length;
+    box.innerHTML = list.map(function(f, i){ return fileCard(f, i); }).join('');
+  }
+  function attach(list){
+    Chat.att = (Chat.att || []).concat(list.filter(function(f){ return !(Chat.att || []).some(function(a){ return a[0] === f[0]; }); }));
+    renderAtt(); $('#chat-input').focus();
+  }
+  document.addEventListener('click', function(e){ var r = e.target.closest('[data-att-remove]'); if (!r) return; Chat.att.splice(+r.getAttribute('data-att-remove'), 1); renderAtt(); $('#chat-input').focus(); });
+  /* A real file dropped on the chat: its name, an icon and a type line from its extension and size */
+  function realFile(f){
+    var ext = (f.name.split('.').pop() || '').toLowerCase();
+    var k = /^pdf$/.test(ext) ? ['document-pdf', 'PDF'] : /^(docx?|odt|rtf|txt|md|pages)$/.test(ext) ? ['document-text', 'Document'] : /^(xlsx?|csv|ods|numbers)$/.test(ext) ? ['document-table', 'Spreadsheet'] :
+      /^(pptx?|key|odp)$/.test(ext) ? ['document-presentation', 'Presentation'] : /^(png|jpe?g|gif|webp|svg|heic)$/.test(ext) ? ['document-image', 'Image'] : /^(mp4|mov|webm|mp3|wav|m4a)$/.test(ext) ? ['document-multimedia', 'Video or Audio'] : ['document-default', 'File'];
+    var size = f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : (f.size / 1048576).toFixed(1) + ' MB';
+    return [f.name, k[0], k[1] + ' · ' + size];
+  }
+  /* What the file picker returns in Projects: the campaign documents before there is a plan, then new meeting notes */
+  function cmpSampleFiles(drive){
+    var c = cmpS(), list = !c.created && !(c.sources && c.sources.length) ? IDEA_SOURCES.slice() : [IDEA_UPDATE];
+    return drive ? list.map(function(f){ return [f[0].replace(/\.(pdf|docx)$/, ''), f[1], 'Google ' + (/\.pdf$/.test(f[0]) ? 'Drive PDF' : 'Doc') + ' · ' + S.space + ' (Shared Drive)']; }) : list;
+  }
   function bringNext(){
     var br = BR();
     if (S.connected) S.noDrive = false;
@@ -2705,10 +2779,10 @@
     if (brNews(brFiles()).length && !br.structOk) return bringStructs();
     return bringWhere();
   }
-  function bringFrom(src){
+  function bringFrom(src, silent){
     var br = BR(); br.src = src; br.ids = []; br.done = false; br.reviewed = false; br.structOk = false; br.asFiles = false; br.basicNew = false;
     Chat.goal = 'bring'; Chat.wait = null; setQuick([]);
-    user(src === 'drive' ? 'Add files from Google Drive.' : src === 'repo' ? 'Add files from ' + BR_REPO + '.' : 'Upload files from my computer.');
+    if (!silent) user(src === 'drive' ? 'Add files from Google Drive.' : src === 'repo' ? 'Add files from ' + BR_REPO + '.' : 'Upload files from my computer.');
     think(800, nextStep);
   }
   function bringSource(){
@@ -2824,6 +2898,7 @@
     if (b.hasAttribute('data-import-drive') && S.persona !== 'paula') return;
     closeMenus(); var src = b.getAttribute('data-bring');
     if ($('#ai-chat').hidden) chatOpen(ctxNow());
+    if (b.closest('#ai-chat') && Chat.ctx === 'cmp' && (src === 'files' || (src === 'drive' && S.connected && !S.noDrive))) { attach(cmpSampleFiles(src === 'drive')); return; }
     bringFrom(src);
   });
 
@@ -3633,7 +3708,7 @@
     Chat.wait = 'idea'; chatHint('Describe what the project needs...');
     bot('How do you want to start? Upload the campaign documents: a briefing, meeting notes or the full campaign description. You can upload several. Or write below what the project needs: the goal, who it is for, the channels and the launch date.',
       btns([{ label:'Upload Files', icon:'upload', kind:'secondary', fn:function(){ cmpSetFile(IDEA_DEFAULT, 'upload'); cmpS().sources = IDEA_SOURCES.slice();
-        userHtml('<ul class="list list--flush">' + IDEA_SOURCES.map(function(d){ return '<li class="list__row"><span class="list__sticker">' + icon(d[1]) + '</span><div class="list__content"><span class="list-text">' + esc(d[0]) + '</span></div></li>'; }).join('') + '</ul>');
+        userFiles(IDEA_SOURCES);
         think(1500, stepIdeaPlan); } }]));
   }
   function ideaFromText(t){
@@ -3644,8 +3719,9 @@
   function stepIdeaPlan(){
     chatHint();
     var txt = cmpS().fileSrc === 'text';
-    var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ return '<tr><td class="list-text--strong nowrap">' + r[0] + '</td><td>' + r[1] + (txt ? '' : '<span class="list__subtitle">From the ' + r[2].replace('Campaign idea', 'campaign idea') + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
-    bot(txt ? 'Got it. I planned the project from what you wrote.' : 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.', folded('Show What I Understood', list));
+    var list = '<table class="table table--list table--rounded"><tbody>' + IDEA.map(function(r){ return '<tr><td class="list-text--strong nowrap">' + r[0] + '</td><td>' + r[1] + (txt ? '' : '<span class="list__subtitle">' + (cmpS().sources && cmpS().sources.length === 2 && cmpS().sources[1][0] === IDEA_SOURCES[1][0] ? 'From the ' + r[2].replace('Campaign idea', 'campaign idea') : 'From ' + esc(cmpS().sources[0][0])) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
+    var src = cmpS().sources || [], sample = src.length === 2 && src[1][0] === IDEA_SOURCES[1][0];
+    bot(txt ? 'Got it. I planned the project from what you wrote.' : sample ? 'Got it. I read the 2 documents and planned the project from the goal, audience, channels, launch date and budget. The kickoff notes add the partner airline and the budget.' : 'Got it. I read ' + (src.length === 1 ? esc(src[0][0]) : 'the ' + src.length + ' documents') + ' and planned the project from the goal, audience, channels, launch date and budget.', folded('Show What I Understood', list));
     think(900, function(){
       var m = working('Planning the project, its tasks and their briefs...'), sid = Chat.sid;
       setTimeout(function(){ m.remove(); if (sid !== Chat.sid) return; cmpS().draft = clonePlan(); cmpS().briefs = {}; stepIdeaReview(); }, 2600);
@@ -3804,17 +3880,18 @@
       btns([{ label:'Upload Files', icon:'upload', kind:'secondary', fn:function(){ updateRead(true); } }]));
   }
   function updateText(t){ Chat.wait = null; chatHint(); user(t); think(900, function(){ updateRead(false, true); }); }
-  function updateRead(upload, said){
+  function updateRead(upload, said, shown){
     Chat.wait = null; chatHint(); setQuick([]);
     var c = cmpS(); c.updSrc = upload ? 'upload' : 'text';
-    if (upload) userHtml('<ul class="list list--flush"><li class="list__row"><span class="list__sticker">' + icon(IDEA_UPDATE[1]) + '</span><div class="list__content"><span class="list-text">' + esc(IDEA_UPDATE[0]) + '</span></div></li></ul>');
+    if (upload && !shown) { c.updFile = IDEA_UPDATE; userFiles([IDEA_UPDATE]); }
     var w = working('Comparing it with the ' + cmpCount(c.proj, true).tasks + ' tasks of ' + esc(c.name) + '...'), sid = Chat.sid;
     setTimeout(function(){ w.remove(); if (sid !== Chat.sid) return; updateReview(); }, 2400);
   }
   function updateReview(){
     var c = cmpS();
     var rows = PROJ_UPDATES.map(function(u){ return { id:u.id, on:true, t:label(u.label, u.label === 'Add' ? 'success' : 'info') + ' ' + esc(u.t), sub:esc(u.sub) }; });
-    bot((c.updSrc === 'upload' ? 'The meeting notes' : 'What you wrote') + ' change 3 things in the project. I suggest these updates to the current tasks; nothing changes until you apply them:',
+    var who = c.updSrc !== 'upload' ? 'What you wrote changes' : c.updFile && c.updFile[0] !== IDEA_UPDATE[0] ? esc(c.updFile[0]) + ' changes' : 'The meeting notes change';
+    bot(who + ' 3 things in the project. I suggest these updates to the current tasks; nothing changes until you apply them:',
       checks('upd', rows) +
       '<p class="ai-chat__bubble">The notes also ask for the landing page in Spanish. Landing Page already includes es-ES, so I don\'t add a task for it.</p>' +
       btns([{ label:'Apply the Updates', icon:'stars', fn:function(m){ var ids = checked(m, 'upd'); if (!ids.length) return false; user(ids.length === PROJ_UPDATES.length ? 'Apply the updates.' : 'Apply the ' + ids.length + ' selected updates.');
@@ -3829,9 +3906,9 @@
       if (u.id === 'u2') { var t3 = cmpFind('t3', c.proj); if (t3 && !cmpFind('s35', c.proj)) t3.kids.push(T('s35', 'Write a 4th email: last chance', '', 'Jul 6, 2027', ['Email'])); }
       if (u.id === 'u3') c.briefs.t5 = TASK_BRIEF.t5 + ' Budget: R$ 120 mil for ads, mostly on Instagram.';
     });
-    c.updated = true; c.docs = (c.docs || IDEA_SOURCES.slice()); if (c.updSrc === 'upload') c.docs.push(IDEA_UPDATE); else c.docs.push(['Notes from the Chat · May 12, 2027', 'comments', 'Written in the AI Assistant']);
+    c.updated = true; c.docs = (c.docs || IDEA_SOURCES.slice()); if (c.updSrc === 'upload') c.docs.push(c.updFile || IDEA_UPDATE); else c.docs.push(['Notes from the Chat · May 12, 2027', 'comments', 'Written in the AI Assistant']);
     c.view = 'project'; c.tab = 'tasks'; renderCmp();
-    var docName = c.updSrc === 'upload' ? IDEA_UPDATE[0] : 'What you wrote';
+    var docName = c.updSrc === 'upload' ? (c.updFile || IDEA_UPDATE)[0] : 'What you wrote';
     bot('Done: I updated ' + done.length + (done.length === 1 ? ' task' : ' tasks') + ' of ' + goA('project:tasks', esc(c.name)) + '. ' + esc(docName) + ' is now attached to the project with the other ' + goA('project:details', 'source documents') + ', so the next steps use it as context.',
       madeList(done.map(function(u){ var t = cmpFind(u.id === 'u2' ? 's35' : u.task, c.proj); return [u.label === 'Add' ? 'plus' : 'pencil', t.t, esc(u.done), 'task:' + t.id]; })));
     setQuick(AGENT_SCOPE === 'briefing' ? [] : [{ label:GOALS.content.q, fn:function(){ cmpComplete(null); } }]);
