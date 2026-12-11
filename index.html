@@ -2502,11 +2502,11 @@
   var AI_BTN = /^(Add a Task|Add as References|Approve and Create|Bring Them In|Build the Pages|Configure It for Me|Contents and Files|Only Contents|Only the Site|Create It in CMP Too|Create Them Here|Create the Project|Draft the Site|Generate the Pages|Learn from These|Rebuild These|Suggest Owners|Use This Brief|Use Basic Content Instead|Yes, |No, in Liferay)/;
   /* Details the reader already knows stay folded in the message: a link button toggles them */
   function folded(label, html){
-    return '<div class="row"><button class="btn btn--link btn--sm" type="button" aria-expanded="false" data-fold>' + label + icon('angle-right') + '</button></div><div hidden>' + html + '</div>';
+    return '<div class="accordion"><button class="accordion__header" type="button" aria-expanded="false" data-fold>' + label + icon('angle-right') + '</button><div class="accordion__body" hidden>' + html + '</div></div>';
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-fold]'); if (!b) return;
-    var open = b.getAttribute('aria-expanded') !== 'true', box = b.parentNode.nextElementSibling;
+    var open = b.getAttribute('aria-expanded') !== 'true', box = b.nextElementSibling || b.parentNode.nextElementSibling;
     b.setAttribute('aria-expanded', open); box.hidden = !open;
     b.querySelector('use').setAttribute('href', open ? '#angle-down' : '#angle-right');
   });
