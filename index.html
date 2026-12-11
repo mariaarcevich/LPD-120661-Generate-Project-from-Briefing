@@ -615,6 +615,20 @@
               <ul class="m-0" id="cmp-d-goals"></ul>
             </section>
             <section class="stack stack--sm">
+              <div class="row row--between">
+                <h2 class="cmp-h" id="cmp-d-docs-title">Attachments (0)</h2>
+                <div class="menu-anchor" data-menu>
+                  <button class="btn btn--secondary btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>Add Attachments<svg class="lexicon-icon lexicon-icon-sm"><use href="#caret-bottom"></use></svg></button>
+                  <ul class="dropdown dropdown--end" role="menu" style="min-width: 180px;">
+                    <li><button class="dropdown__item" type="button" role="menuitem" data-cmp-add-docs><svg class="lexicon-icon dropdown__item-icon"><use href="#upload"></use></svg>Upload</button></li>
+                    <li><button class="dropdown__item" type="button" role="menuitem" data-go="toast:Opens the CMS asset selector."><svg class="lexicon-icon dropdown__item-icon"><use href="#documents-and-media"></use></svg>CMS Assets</button></li>
+                  </ul>
+                </div>
+              </div>
+              <p class="m-0 muted">Files attached to the project. AI planned it from them and uses them as context in the next steps.</p>
+              <div id="cmp-d-docs"></div>
+            </section>
+            <section class="stack stack--sm">
               <div class="row row--between"><h2 class="cmp-h">Tasks Overview</h2><a href="#" data-cmp-tab="tasks">View All Tasks</a></div>
               <div class="progress" role="progressbar" aria-label="Tasks Completed" aria-valuemin="0" aria-valuemax="100" id="cmp-d-prog">
                 <div class="progress__bar"><div class="progress__fill" id="cmp-d-progfill" style="width: 0%"></div></div>
@@ -720,20 +734,7 @@
         </div>
 
         <!-- Assets -->
-        <div class="page__pad stack stack--sm" id="cmp-tab-assets">
-          <div class="row row--between">
-            <h2 class="cmp-h" id="cmp-d-docs-title">Assets (0)</h2>
-            <div class="menu-anchor" data-menu>
-                  <button class="btn btn--secondary btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>Select Assets<svg class="lexicon-icon lexicon-icon-sm"><use href="#caret-bottom"></use></svg></button>
-                  <ul class="dropdown dropdown--end" role="menu" style="min-width: 180px;">
-                    <li><button class="dropdown__item" type="button" role="menuitem" data-cmp-add-docs><svg class="lexicon-icon dropdown__item-icon"><use href="#upload"></use></svg>Upload</button></li>
-                    <li><button class="dropdown__item" type="button" role="menuitem" data-go="toast:Opens the CMS asset selector."><svg class="lexicon-icon dropdown__item-icon"><use href="#documents-and-media"></use></svg>CMS Assets</button></li>
-                  </ul>
-                </div>
-          </div>
-          <p class="m-0 muted">Files attached to the project and to its tasks. AI planned the project from the project's files and uses them as context in the next steps.</p>
-          <div id="cmp-d-docs"></div>
-        </div>
+        <div class="page__pad" id="cmp-tab-assets"></div>
       </section>
     </main>
   </div>
@@ -2615,8 +2616,8 @@
     var name = esc(files[0][0]) + (files.length > 1 ? ' and ' + (files.length - 1) + ' more' : '');
     Chat.wait = 'review'; chatHint('Ask about a task or for changes...');
     var m = did.length
-      ? bot('I read ' + name + ' and changed the proposal: I ' + did.join('; I ') + '. It also asks for the landing page in Spanish, which Landing Page already includes. ' + (files.length > 1 ? 'They are' : 'It is') + ' added to the project\'s assets when you create it. Nothing is created yet:', ideaProposal() + ideaTable(d) + ideaReviewActions())
-      : (ideaLock(true), bot('I read ' + name + '. The proposal already covers it, so nothing changes. ' + (files.length > 1 ? 'They are' : 'It is') + ' added to the project\'s assets when you create it.', ideaReviewActions()));
+      ? bot('I read ' + name + ' and changed the proposal: I ' + did.join('; I ') + '. It also asks for the landing page in Spanish, which Landing Page already includes. ' + (files.length > 1 ? 'They are' : 'It is') + ' attached to the project when you create it. Nothing is created yet:', ideaProposal() + ideaTable(d) + ideaReviewActions())
+      : (ideaLock(true), bot('I read ' + name + '. The proposal already covers it, so nothing changes. ' + (files.length > 1 ? 'They are' : 'It is') + ' attached to the project when you create it.', ideaReviewActions()));
     m.classList.add('ideareview'); ideaQuick();
   }
   $('#chat-send').addEventListener('click', send);
@@ -3603,16 +3604,17 @@
       $('#cmp-d-desc').textContent = PROJ_DESC;
       $('#cmp-d-goals').innerHTML = PROJ_GOALS.map(function(g){ return '<li>' + esc(g) + '</li>'; }).join('');
       var docs = c.docs || IDEA_SOURCES;
-      // Project assets: the same pattern as a task's Assets (files attached to the project itself)
+      $('#cmp-d-docs-title').textContent = 'Attachments (' + docs.length + ')';
+      // Project attachments: the files the project was planned from (same table pattern as a task's assets)
       var docRow = function(d, onTask){ return '<tr><td><span class="cell-inline">' + icon(d[1], 'muted') + '<a href="#" class="table__title" data-go="' + esc(opens('Opens ' + d[0] + ' in a preview.')) + '">' + esc(d[0]) + '</a></span></td>' + (onTask ? '<td>Project</td>' : '') + '<td>' + person('Paula Rocha') + '</td><td>' + esc(d[2]) + '</td><td>' + label('Approved', 'success') + '</td>' + KEBAB + '</tr>'; };
+      $('#cmp-d-docs').innerHTML = '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 40%;">Title</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + docs.map(function(d){ return docRow(d); }).join('') + '</tbody></table>';
       // Assets tab: the project's own assets, then the assets of its tasks, with where each one is attached
-      var arows = docs.map(function(d){ return docRow(d, true); }), drafted = c.drafted || {};
+      var arows = [], drafted = c.drafted || {};
       c.proj.forEach(function(t){ [t].concat(t.kids || []).forEach(function(k){
         var x = CONTENT[k.id]; if (!(x && x.d && drafted[k.id])) return;
         x.d.forEach(function(r, ri){ arows.push('<tr><td><span class="cell-inline">' + icon(x.img ? 'picture' : c.dest === 'drive' ? 'google-drive' : 'document-text', 'muted') + '<a href="#" class="table__title" ' + (x.img ? 'data-cmp-draft="' + k.id + '"' : 'data-cmp-edit="' + k.id + ':' + ri + '"') + '>' + esc(r[0]) + '</a></span></td><td><a href="#" data-cmp-task="' + k.id + '">' + esc(k.t) + '</a></td><td>' + person('Paula Rocha') + '</td><td>' + cmpAssetType(k.id, x.img ? null : r) + '</td><td>' + label('Draft', 'secondary') + '</td>' + KEBAB + '</tr>'); });
       }); });
-      $('#cmp-d-docs-title').textContent = 'Assets (' + arows.length + ')';
-      $('#cmp-d-docs').innerHTML = '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 34%;">Title</th><th>Attached To</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + arows.join('') + '</tbody></table>';
+      $('#cmp-tab-assets').innerHTML = arows.length ? '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th style="width: 34%;">Title</th><th>Attached To</th><th>Author</th><th>Type</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead><tbody>' + arows.join('') + '</tbody></table>' : '<div class="empty-state empty-state--sm"><div class="empty-state__media"><img src="illustrations/illustration-satellite.svg" alt=""></div><h3 class="empty-state__title">No Assets Yet</h3><p class="empty-state__text">The assets created for the project\'s tasks show here. The files the project was planned from are its attachments, in Details.</p></div>';
       $('#cmp-d-ov').innerHTML = [['Total Tasks', null, 'task-status', total], ['In Progress', 'info', 'analytics', dn], ['Blocked', 'danger', 'block', 0], ['Overdue', 'warning', 'exclamation-full', 0]].map(function(o){
         return '<div class="card"><span class="cell-inline">' + (o[1] ? label(o[0], o[1]) : '<span class="list-text--strong">' + o[0] + '</span>') + icon(o[2], o[1] === 'danger' ? 'err' : o[1] === 'warning' ? 'warn' : '') + '</span><strong>' + o[3] + '</strong></div>';
       }).join('');
@@ -3908,8 +3910,8 @@
   function stepIdeaCreated(){
     var c = cmpS(), n = cmpCount(c.proj, true);
     ideaLock();
-    var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project\'s assets' : 'The ' + nd + ' documents are attached to the project\'s assets';
-    var made = madeList([['archive', c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['documents-and-media', 'Assets', (c.fileSrc === 'text' ? 'Your description' : 'The ' + nd + ' documents') + ' the project was planned from', 'project:assets'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
+    var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project' : 'The ' + nd + ' documents are attached to the project';
+    var made = madeList([['archive', c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
     if (AGENT_SCOPE === 'briefing') {
       bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it. ' + docsTxt + ', so the next steps can use ' + (nd === 1 ? 'it' : 'them') + ' as context. When you have new material, such as meeting notes or an updated briefing, share it and I suggest updates to these tasks.', made);
       setQuick([{ label:GOALS.update.q, fn:function(){ startGoal('update'); } }]);
@@ -3969,7 +3971,7 @@
     c.updated = true; c.docs = (c.docs || IDEA_SOURCES.slice()); if (c.updSrc === 'upload') c.docs.push(c.updFile || IDEA_UPDATE); else c.docs.push(['Notes from the Chat · May 12, 2027', 'comments', 'Written in the AI Assistant']);
     c.view = 'project'; c.tab = 'tasks'; renderCmp();
     var docName = c.updSrc === 'upload' ? (c.updFile || IDEA_UPDATE)[0] : 'What you wrote';
-    bot('Done: I updated ' + done.length + (done.length === 1 ? ' task' : ' tasks') + ' of ' + goA('project:tasks', esc(c.name)) + '. ' + esc(docName) + ' is now attached to the project with its other ' + goA('project:assets', 'assets') + ', so the next steps use it as context.',
+    bot('Done: I updated ' + done.length + (done.length === 1 ? ' task' : ' tasks') + ' of ' + goA('project:tasks', esc(c.name)) + '. ' + esc(docName) + ' is now attached to the project with its other ' + goA('project:details', 'attachments') + ', so the next steps use it as context.',
       madeList(done.map(function(u){ var t = cmpFind(u.id === 'u2' ? 's35' : u.task, c.proj); return [cmpParent(t.id, c.proj) ? 'indent-more' : 'check-square', t.t, esc(u.done), 'task:' + t.id]; })));
     setQuick(AGENT_SCOPE === 'briefing' ? [] : [{ label:GOALS.content.q, fn:function(){ cmpComplete(null); } }]);
   }
