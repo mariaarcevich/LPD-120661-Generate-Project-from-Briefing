@@ -3756,7 +3756,7 @@
   }
   function cmpCreate(){
     var c = cmpS(); c.plan = c.draft || clonePlan(); c.planned = true;
-    c.proj = JSON.parse(JSON.stringify(c.plan)); c.created = true; c.docs = (c.sources && c.sources.length ? c.sources : IDEA_SOURCES).slice(); c.open = {}; c.view = 'project'; c.tab = 'tasks'; renderCmp();
+    c.proj = JSON.parse(JSON.stringify(c.plan)); c.created = true; c.docs = (c.sources && c.sources.length ? c.sources : IDEA_SOURCES).slice(); c.open = {}; c.view = MVP ? 'list' : 'project'; c.tab = 'tasks'; renderCmp(); // MVP: stays on the Projects list; the chat links to the project
     return cmpCount(c.proj, true);
   }
   function cmpSetFile(name, src){ var c = cmpS(); c.file = true; c.fileSrc = src; IDEA_FILE = name; }
@@ -3994,7 +3994,7 @@
     var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project' : 'The ' + nd + ' documents are attached to the project';
     var made = madeList([['archive', c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
     if (MVP) {
-      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it.',
+      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks. It is first in the Projects list; open it from here:',
         madeList([['archive', c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]));
       setQuick([]);
       return;
