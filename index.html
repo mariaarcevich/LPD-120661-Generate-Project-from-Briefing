@@ -3781,8 +3781,10 @@
   function chatHint(t){ var f = $('#chat-input'); if (f) f.placeholder = (MVP ? '' : t) || 'Ask me anything...'; }
   function stepIdeaFile(){
     Chat.wait = 'idea'; chatHint('Describe what the project needs...');
-    bot('How do you want to start? Upload the campaign documents: a briefing, meeting notes or the full campaign description. You can upload several. Or write below what the project needs: the goal, who it is for, the channels and the launch date.',
-      btns([{ label:'Upload Files', icon:'upload', kind:'secondary', fn:function(){ var cf = cmpS().conflict, src = cf ? IDEA_CONFLICT : IDEA_SOURCES; cmpSetFile(IDEA_DEFAULT, 'upload'); cmpS().sources = src.slice();
+    /* MVP: one document only. */
+    bot(MVP ? 'How do you want to start? Upload the campaign document: a briefing, meeting notes or the full campaign description, in one file. Or write below what the project needs: the goal, who it is for, the channels and the launch date.'
+      : 'How do you want to start? Upload the campaign documents: a briefing, meeting notes or the full campaign description. You can upload several. Or write below what the project needs: the goal, who it is for, the channels and the launch date.',
+      btns([{ label: MVP ? 'Upload File' : 'Upload Files', icon:'upload', kind:'secondary', fn:function(){ var cf = cmpS().conflict, src = MVP ? IDEA_SOURCES.slice(0, 1) : cf ? IDEA_CONFLICT : IDEA_SOURCES; cmpSetFile(IDEA_DEFAULT, 'upload'); cmpS().sources = src.slice();
         userFiles(src);
         think(1500, cf ? stepIdeaConflict : stepIdeaPlan); } }]));
   }
