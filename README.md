@@ -9,7 +9,7 @@ Clickable prototype of the **Generate Project from Briefing** agent in Liferay C
 Five guided flows, picked from the "Guided" selector at the bottom left:
 
 1. **From the Briefing to the Project.** A marketer uploads campaign documents (a campaign idea and kickoff notes) in the AI Assistant. AI proposes the project: description, goals, and tasks and subtasks, each with a description and a brief, and a deliverable when it produces one. The person asks about tasks, removes, adds or changes them, and creates the project. The documents become the project's attachments, in its Details tab.
-2. **A Campaign Idea Without a Due Date.** The description has no due date, a required field: AI asks for it before planning, and the person types it.
+2. **A Campaign Idea Without a Due Date.** The description has no due date, a required field: AI asks for it before planning, with a date field in its message, and the person picks it or types it.
 3. **Two Documents Disagree.** The campaign idea and a revised briefing give different launch dates: AI asks which one to use, and the person decides.
 4. **A File Without Context.** A file sent with no message, whose content doesn't say what it is for: AI asks what to do with it before doing anything.
 5. **Update a Project with New Material.** New meeting notes for an existing project. AI suggests updates to the current tasks (a new date, a new subtask, an updated brief), says what is already covered, and applies only the selected updates. It never creates a duplicate project or tasks.
@@ -18,9 +18,9 @@ Five guided flows, picked from the "Guided" selector at the bottom left:
 
 **Live:** https://mariaarcevich.github.io/LPD-120661-Generate-Project-from-Briefing/mvp/
 
-A simplified first version of the agent, with two guided flows (From the Briefing to the Project, and A Campaign Idea Without a Due Date). The person uploads the documents from the agent's message, or types a description; AI asks only for the required data that is missing (the due date), proposes the project (the project card and the tasks with their number of subtasks and due dates), and the person removes tasks or asks for changes by typing before creating it. The project's Details show its description and goals; the MVP doesn't keep the documents as project attachments.
+A simplified first version of the agent, with two guided flows (From the Briefing to the Project, and A Campaign Idea Without a Due Date). The person uploads the documents from the agent's message, or types a description; AI asks only for the required data that is missing (the due date, with a date field to pick it), then goes straight to the proposal: the tasks with their number of subtasks and due dates, and the person removes tasks or asks for changes by typing before creating it. The project's Details show its description and goals; the MVP doesn't keep the documents as project attachments.
 
-Left for later: the project's Attachments section in Details (the documents kept as context for the next agents), Show What I Understood, documents that disagree, asking about a task and removing its subtasks in the chat, tasks added by company rules (Legal reviews), updating a project with new material, attaching files in the chat (and files without context), Add Attachments › Upload, quick actions, the banner and the composer placeholder per step.
+Left for later: the project card and Show What I Understood in the proposal, the project's Attachments section in Details (the documents kept as context for the next agents), documents that disagree, asking about a task and removing its subtasks in the chat, tasks added by company rules (Legal reviews), updating a project with new material, attaching files in the chat (and files without context), Add Attachments › Upload, quick actions, the banner and the composer placeholder per step.
 
 ## Design
 
