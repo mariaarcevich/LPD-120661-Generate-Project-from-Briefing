@@ -614,7 +614,7 @@
               <h2 class="cmp-h">Goals</h2>
               <ul class="m-0" id="cmp-d-goals"></ul>
             </section>
-            <section class="stack stack--sm">
+            <section class="stack stack--sm" data-mvp-hide>
               <div class="row row--between">
                 <h2 class="cmp-h" id="cmp-d-docs-title">Attachments (0)</h2>
                 <div class="menu-anchor" data-menu data-mvp-hide>
@@ -3985,7 +3985,8 @@
     var nd = (c.docs || []).length, docsTxt = c.fileSrc === 'text' ? 'Your description is attached to the project' : 'The ' + nd + ' documents are attached to the project';
     var made = madeList([['archive', c.name, 'Details: the description, ' + PROJ_GOALS.length + ' goals and ' + nd + (nd === 1 ? ' attachment' : ' attachments'), 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]);
     if (MVP) {
-      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it. ' + docsTxt + ', in its Details, so the next steps can use ' + (nd === 1 ? 'it' : 'them') + ' as context.', made);
+      bot('Done: I created ' + goA('project:tasks', esc(c.name)) + ' with its description, goals, ' + n.tasks + ' tasks and ' + n.subs + ' subtasks, and opened it.',
+        madeList([['archive', c.name, 'Details: the description and ' + PROJ_GOALS.length + ' goals', 'project:details'], ['paste', n.tasks + ' Tasks and ' + n.subs + ' Subtasks', 'Each with its description, brief and deliverable', 'project:tasks']]));
       setQuick([]);
       return;
     }
