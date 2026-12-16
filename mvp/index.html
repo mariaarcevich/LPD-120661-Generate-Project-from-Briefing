@@ -3830,9 +3830,10 @@
   }
   /* Proposed tasks, reviewed in the chat before anything is created */
   function ideaTable(list, isNew){
-    return '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th>Task</th><th>Deliverable</th><th>Due Date</th><th class="table__cell--gutter"></th></tr></thead><tbody>' +
+    /* MVP: a Subtasks column with the count instead of the deliverable. */
+    return '<table class="table table--list table--head-bordered table--rounded"><thead><tr><th>Task</th><th>' + (MVP ? 'Subtasks' : 'Deliverable') + '</th><th>Due Date</th><th class="table__cell--gutter"></th></tr></thead><tbody>' +
       list.map(function(t){
-        return '<tr' + (t.id === isNew ? ' class="is-selected"' : '') + '><td class="list-text--strong">' + (MVP ? esc(t.t) : '<a href="#" class="table__title" data-idea-ask="' + t.id + '">' + esc(t.t) + '</a>') + '<span class="list__subtitle">' + t.kids.length + ' subtasks</span></td><td>' + (TASK_DLV[t.id] ? label(TASK_DLV[t.id], 'secondary') : '<span class="muted">—</span>') + '</td><td class="nowrap">' + t.due.replace(', 2027', '') + '</td>' +
+        return '<tr' + (t.id === isNew ? ' class="is-selected"' : '') + '><td class="list-text--strong">' + (MVP ? esc(t.t) : '<a href="#" class="table__title" data-idea-ask="' + t.id + '">' + esc(t.t) + '</a><span class="list__subtitle">' + t.kids.length + ' subtasks</span>') + '</td><td>' + (MVP ? t.kids.length : TASK_DLV[t.id] ? label(TASK_DLV[t.id], 'secondary') : '<span class="muted">—</span>') + '</td><td class="nowrap">' + t.due.replace(', 2027', '') + '</td>' +
           '<td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Remove ' + esc(t.t) + '" title="Remove" data-idea-remove="' + t.id + '">' + icon('trash') + '</button></td></tr>';
       }).join('') + '</tbody></table>';
   }

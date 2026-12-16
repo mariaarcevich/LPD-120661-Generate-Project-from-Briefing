@@ -18,7 +18,7 @@ Five guided flows, picked from the "Guided" selector at the bottom left:
 
 **Live:** https://mariaarcevich.github.io/LPD-120661-Generate-Project-from-Briefing/mvp/
 
-A simplified first version of the agent, with two guided flows (From the Briefing to the Project, and A Campaign Idea Without a Due Date). The person uploads the documents from the agent's message, or types a description; AI asks only for the required data that is missing (the due date), proposes the project (the project card and the tasks with their deliverables and due dates), and the person removes tasks or asks for changes by typing before creating it. The project's Details show its description and goals; the MVP doesn't keep the documents as project attachments.
+A simplified first version of the agent, with two guided flows (From the Briefing to the Project, and A Campaign Idea Without a Due Date). The person uploads the documents from the agent's message, or types a description; AI asks only for the required data that is missing (the due date), proposes the project (the project card and the tasks with their number of subtasks and due dates), and the person removes tasks or asks for changes by typing before creating it. The project's Details show its description and goals; the MVP doesn't keep the documents as project attachments.
 
 Left for later: the project's Attachments section in Details (the documents kept as context for the next agents), Show What I Understood, documents that disagree, asking about a task and removing its subtasks in the chat, tasks added by company rules (Legal reviews), updating a project with new material, attaching files in the chat (and files without context), Add Attachments › Upload, quick actions, the banner and the composer placeholder per step.
 
