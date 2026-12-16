@@ -2550,13 +2550,14 @@
       return '<button class="' + cls + '" type="button" data-chat="' + reg(b.fn) + '">' + (b.icon ? icon(b.icon) : '') + b.label + '</button>';
     }).join('') + '</div>';
   }
-  /* A date field in a chat message, for when the agent asks for a date: the person picks it instead of typing it. */
+  /* A date field in a chat message, for when the agent asks for a date: a plain date picker; picking a date answers. */
   function dateField(lbl, fn){
     var id = 'df' + (++Chat.n);
-    return '<div class="input"><label class="input__label" for="' + id + '">' + lbl + '</label><div class="input-group input-group--sm"><input class="input__field" type="date" id="' + id + '" min="2027-01-01"><button class="btn btn--primary btn--sm" type="button" data-chat="' + reg(function(){
-      var f = document.getElementById(id), v = f && f.value; if (!v) { if (f) f.focus(); return false; }
-      fn(new Date(v + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }));
-    }) + '">Use This Date</button></div></div>';
+    (window.__df = window.__df || {})[id] = function(f){
+      if (!f.value) return; f.disabled = true;
+      fn(new Date(f.value + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }));
+    };
+    return '<div class="input input--sm"><label class="input__label" for="' + id + '">' + lbl + '</label><input class="input__field" type="date" id="' + id + '" min="2027-01-01" onchange="window.__df[this.id](this)"></div>';
   }
   function checks(name, rows){
     return '<ul class="list list--flush">' + rows.map(function(r){
