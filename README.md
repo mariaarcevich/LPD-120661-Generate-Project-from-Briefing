@@ -14,6 +14,14 @@ Five guided flows, picked from the "Guided" selector at the bottom left:
 4. **A File Without Context.** A file sent with no message, whose content doesn't say what it is for: AI asks what to do with it before doing anything.
 5. **Update a Project with New Material.** New meeting notes for an existing project. AI suggests updates to the current tasks (a new date, a new subtask, an updated brief), says what is already covered, and applies only the selected updates. It never creates a duplicate project or tasks.
 
+## MVP
+
+**Live:** https://mariaarcevich.github.io/LPD-120661-Generate-Project-from-Briefing/mvp/
+
+A simplified first version of the agent, with two guided flows (From the Briefing to the Project, and A Campaign Idea Without a Due Date). The person uploads the documents from the agent's message, or types a description; AI asks only for the required data that is missing (the due date), proposes the project (the project card and the tasks with their deliverables and due dates), and the person removes tasks or asks for changes by typing before creating it. The documents are attached to the project, in its Details.
+
+Left for later: Show What I Understood, documents that disagree, asking about a task and removing its subtasks in the chat, tasks added by company rules (Legal reviews), updating a project with new material, attaching files in the chat (and files without context), Add Attachments › Upload, quick actions, the banner and the composer placeholder per step.
+
 ## Design
 
 - Figma: [AI Use Cases in Liferay · LPD-120661](https://www.figma.com/design/yONBp5dNrvS29pjxmsIACN/AI-Use-Cases-in-Liferay?node-id=36-2)
