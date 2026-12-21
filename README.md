@@ -1,5 +1,7 @@
 # Generate Project from Briefing
 
+> **Concept prototype, subject to change.** This is a design exploration, not a product commitment: features, names and flows may change or never ship. All data shown is fictitious.
+
 Clickable prototype of the **Generate Project from Briefing** agent in Liferay CMS Projects (CMP), for epic [LPD-120661](https://liferay.atlassian.net/browse/LPD-120661) · From briefing to planning: generate CMP projects and tasks from campaign documents. Part of the initiative [LPD-120660](https://liferay.atlassian.net/browse/LPD-120660) · AI-assisted content lifecycle for marketing teams.
 
 **Live:** https://mariaarcevich.github.io/LPD-120661-Generate-Project-from-Briefing/
