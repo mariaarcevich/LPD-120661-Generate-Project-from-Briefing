@@ -7350,3 +7350,83 @@ body.ai-chat-expanded { padding-right: 480px; }
 .coverage-matrix__cell:hover { border-color: var(--color-chart-teal); }
 .coverage-matrix__cell.is-active { border: 2px solid var(--color-dark); }
 .coverage-matrix__cell:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+
+/* AI review card — LOCAL ADDITION (2026-12-22)
+   Reviews several AI suggestions in the chat one at a time: the person adds or skips each one,
+   unchecks its parts, asks for a change, or accepts the rest at once. Ends in a summary.
+   <section class="ai-review" aria-label="Review the tasks">
+     <header class="ai-review__header"> .ai-review__count + .ai-review__nav (2 × .btn--borderless.btn--xs.btn--icon) </header>
+     <div class="ai-review__body"> .ai-review__title-row (.ai-review__title + .label) + .ai-review__meta + .ai-review__text
+       <ul class="ai-review__items"><li class="ai-review__item"><label class="checkbox">…</label></li></ul> </div>
+     <form class="ai-review__change"> .input.input--sm.ai-review__field + .btn </form> (every card but the summary: ask for a change, suggest another option or type another answer)
+     <p class="ai-review__status" role="status"></p>
+     <footer class="ai-review__footer"> .btn … + .ai-review__all (pushed to the end) </footer>
+   </section>
+   Summary rows: .ai-review__item--summary, one line each (<strong> title + .ai-review__item-detail, then the .ai-review__edit pencil on hover);
+   the removed ones (.is-skipped, with Add Back) are folded under .ai-review__removed.
+   Both lists take .ai-review__items--scroll. */
+.ai-review {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-secondary-l3);
+  border-radius: var(--rounded-md);
+  background: var(--color-white);
+  color: var(--color-dark);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+.ai-review__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-bottom: 1px solid var(--color-secondary-l3);
+}
+.ai-review__count { font-weight: var(--font-weight-bold); }
+.ai-review__nav { display: flex; gap: var(--spacing-2); }
+.ai-review__body { display: flex; flex-direction: column; gap: var(--spacing-3); padding: var(--spacing-4); }
+.ai-review__title-row { display: flex; align-items: center; gap: var(--spacing-3); flex-wrap: wrap; }
+.ai-review__title { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-bold); line-height: 1.5; }
+.ai-review__title:focus { outline: 0; }
+.ai-review__meta { display: flex; align-items: center; gap: var(--spacing-3); flex-wrap: wrap; }
+.ai-review__text { margin: 0; }
+.ai-review__items { list-style: none; margin: 0; padding: 0; }
+.ai-review__item { border-top: 1px solid var(--color-secondary-l3); }
+.ai-review__item > .checkbox { display: flex; align-items: flex-start; gap: var(--spacing-3); padding: var(--spacing-3) 0; }
+.ai-review__item .checkbox__box { flex: none; margin-top: var(--spacing-1); }
+.ai-review__item-text { flex: 1; min-width: 0; }
+.ai-review__item-meta { flex: none; white-space: nowrap; color: var(--color-dark); opacity: 0.7; }
+.ai-review__item--summary { display: flex; align-items: center; gap: var(--spacing-3); padding: var(--spacing-2) 0; }
+.ai-review__item--summary.is-skipped .ai-review__item-text { opacity: 0.6; }
+.ai-review__item-detail { opacity: 0.7; }
+/* Long summaries scroll inside the card, so the total and the footer stay in view: about 6 rows, and 3 of the removed ones.
+   The last row in view is cut to show there is more. The side padding leaves room for the focus ring. */
+.ai-review__items--scroll { max-height: 212px; overflow-y: auto; margin: 0 calc(-1 * var(--spacing-2)); padding: 0 var(--spacing-2); }
+.ai-review__removed + .ai-review__items--scroll { max-height: 120px; }
+/* The edit button keeps its space and shows on hover or keyboard focus; always visible on touch screens. */
+.ai-review__edit { flex: none; opacity: 0; }
+.ai-review__item:hover .ai-review__edit, .ai-review__edit:focus-visible { opacity: 1; }
+@media (hover: none) { .ai-review__edit { opacity: 1; } }
+/* Removed suggestions, folded at the end of the summary: a .section--sm.section--link button + the list. */
+.ai-review__removed { width: 100%; border-width: 0 0 1px; border-style: solid; border-color: var(--color-secondary-l2); background: transparent; font-family: inherit; cursor: pointer; text-align: left; }
+.ai-review__removed:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+.ai-review__removed + .ai-review__items > :first-child { border-top: 0; }
+.ai-review__change { display: flex; gap: var(--spacing-3); padding: 0 var(--spacing-4) var(--spacing-3); }
+.ai-review__body > .ai-review__change { padding: 0; }
+.ai-review__options { display: flex; flex-wrap: wrap; gap: var(--spacing-3); }
+.ai-review__field { flex: 1; min-width: 0; }
+.ai-review__status { margin: 0; padding: 0 var(--spacing-4) var(--spacing-3); }
+.ai-review__status:empty { display: none; }
+.ai-review__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-top: 1px solid var(--color-secondary-l3);
+}
+.ai-review__all { margin-left: auto; }
+.ai-review__body > .list, .ai-review__body > .table { margin: 0; }
+.ai-review__body > .list--flush { border-top: 1px solid var(--color-secondary-l3); }
+/* A single decision: no header; the question is the .ai-review__title, everything goes in the body, in this order: the options, the suggested answers (.ai-review__options), and the .ai-review__change to type another answer, always last. */
